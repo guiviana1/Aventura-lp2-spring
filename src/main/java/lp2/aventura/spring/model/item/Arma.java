@@ -1,4 +1,4 @@
-package lp2.aventura.spring.model;
+package lp2.aventura.spring.model.item;
 
 public class Arma extends Item {
     private final int bonusDano;

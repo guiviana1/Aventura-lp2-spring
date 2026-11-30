@@ -1,4 +1,4 @@
-package lp2.aventura.spring.model;
+package lp2.aventura.spring.model.item;
 
 public abstract class Item {
     private final String nome;

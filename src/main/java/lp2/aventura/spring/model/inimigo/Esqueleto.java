@@ -1,8 +1,10 @@
-package lp2.aventura.spring.model;
+package lp2.aventura.spring.model.inimigo;
 
 import java.util.ArrayList;
 import java.util.List;
+import lp2.aventura.spring.model.Combatente;
 
+// A cada 3 ataques, um golpe pesado com dano dobrado
 public class Esqueleto extends Inimigo {
     private int ataquesRealizados = 0;
 
@@ -11,7 +13,7 @@ public class Esqueleto extends Inimigo {
     }
 
     @Override
-    public List<String> atacar(Personagem personagem) {
+    public List<String> atacar(Combatente alvo) {
         List<String> eventos = new ArrayList<>();
         ataquesRealizados++;
         int danoFinal = getDano();
@@ -19,8 +21,7 @@ public class Esqueleto extends Inimigo {
             danoFinal = getDano() * 2;
             eventos.add(getNome() + " prepara um golpe pesado!");
         }
-        personagem.receberDano(danoFinal);
-        eventos.add(getNome() + " atacou " + personagem.getNome() + ". Dano recebido: " + danoFinal);
+        eventos.add(golpear(alvo, danoFinal));
         return eventos;
     }
 }

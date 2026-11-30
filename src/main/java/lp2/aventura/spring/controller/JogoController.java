@@ -1,72 +1,116 @@
 package lp2.aventura.spring.controller;
 
+import java.net.URI;
 import java.util.List;
-import lp2.aventura.spring.model.Item;
-import lp2.aventura.spring.model.ItemNaoEncontradoException;
-import lp2.aventura.spring.model.ItemNaoUsavelException;
-import lp2.aventura.spring.model.Missao;
+import lp2.aventura.spring.arvore.Direcao;
+import lp2.aventura.spring.controller.dto.CenarioResponse;
+import lp2.aventura.spring.controller.dto.ItemResponse;
+import lp2.aventura.spring.controller.dto.MapaResponse;
+import lp2.aventura.spring.controller.dto.MissaoResponse;
+import lp2.aventura.spring.controller.dto.NovaPartidaRequest;
+import lp2.aventura.spring.controller.dto.PartidaResponse;
+import lp2.aventura.spring.controller.dto.PartidaResumoResponse;
 import lp2.aventura.spring.model.Partida;
+import lp2.aventura.spring.model.SituacaoPartida;
+import lp2.aventura.spring.model.personagem.Personagem;
 import lp2.aventura.spring.service.JogoService;
-import org.springframework.http.HttpStatus;
+import lp2.aventura.spring.service.PersonagemService;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// Rotas REST do jogo
+// Rotas REST do jogo: criar partidas, consultar o estado e jogar turno a turno
 @RestController
-@RequestMapping("/jogo")
+@RequestMapping(value = "/jogo", produces = MediaType.APPLICATION_JSON_VALUE)
 public class JogoController {
     private final JogoService jogoService;
+    private final PersonagemService personagemService;
 
-    public JogoController(JogoService jogoService) {
+    public JogoController(JogoService jogoService, PersonagemService personagemService) {
         this.jogoService = jogoService;
+        this.personagemService = personagemService;
     }
 
     @PostMapping
-    public ResponseEntity<Partida> criar(@RequestBody(required = false) NovaPartidaRequest request) {
-        String nome = request == null ? null : request.nomeHeroi();
-        Partida partida = jogoService.criarPartida(nome);
-        return ResponseEntity.status(HttpStatus.CREATED).body(partida);
+    public ResponseEntity<PartidaResponse> criar(@RequestBody(required = false) NovaPartidaRequest request) {
+        NovaPartidaRequest dados = request == null ? new NovaPartidaRequest(null, null) : request;
+        Partida partida = jogoService.criarPartida(dados.nomeHeroi(), dados.classePersonagem());
+        return ResponseEntity.created(URI.create("/jogo/" + partida.getId())).body(PartidaResponse.de(partida));
     }
 
+    // Sem ?situacao= devolve todas; aceita maiúsculas ou minúsculas (ex.: vitoria)
     @GetMapping
-    public List<Partida> listar() {
-        return jogoService.listarPartidas();
+    public List<PartidaResumoResponse> listar(@RequestParam(required = false) String situacao) {
+        return PartidaResumoResponse.listar(jogoService.listarPartidas(SituacaoPartida.de(situacao)));
     }
 
     @GetMapping("/{id}")
-    public Partida status(@PathVariable long id) {
-        return jogoService.buscar(id);
+    public PartidaResponse status(@PathVariable long id) {
+        return PartidaResponse.de(jogoService.buscar(id));
     }
 
+    // ?tipo=arma|pocao|reliquia filtra o inventário
     @GetMapping("/{id}/inventario")
-    public List<Item> inventario(@PathVariable long id) {
-        return jogoService.buscar(id).getHeroi().getInventario().getItens();
+    public List<ItemResponse> inventario(@PathVariable long id, @RequestParam(required = false) String tipo) {
+        Personagem heroi = jogoService.buscar(id).getHeroi();
+        return ItemResponse.listar(heroi, personagemService.inventarioPorTipo(heroi, tipo));
     }
 
     @GetMapping("/{id}/missoes")
-    public List<Missao> missoes(@PathVariable long id) {
-        return jogoService.buscar(id).getMissoes();
+    public List<MissaoResponse> missoes(@PathVariable long id) {
+        return MissaoResponse.listar(jogoService.buscar(id).getMissoes());
+    }
+
+    @GetMapping("/{id}/cenario")
+    public CenarioResponse cenario(@PathVariable long id) {
+        return CenarioResponse.de(jogoService.buscar(id).getCenarioAtual());
+    }
+
+    @GetMapping("/{id}/mapa")
+    public MapaResponse mapa(@PathVariable long id) {
+        return MapaResponse.de(jogoService.buscar(id));
     }
 
     @PostMapping("/{id}/atacar")
-    public Partida atacar(@PathVariable long id) {
-        return jogoService.atacar(id);
+    public PartidaResponse atacar(@PathVariable long id) {
+        return PartidaResponse.de(jogoService.atacar(id));
+    }
+
+    @PostMapping("/{id}/habilidade")
+    public PartidaResponse usarHabilidade(@PathVariable long id) {
+        return PartidaResponse.de(jogoService.usarHabilidade(id));
+    }
+
+    // Recuperar vida bebendo a primeira poção do inventário
+    @PostMapping("/{id}/curar")
+    public PartidaResponse curar(@PathVariable long id) {
+        return PartidaResponse.de(jogoService.curar(id));
+    }
+
+    @PostMapping("/{id}/descansar")
+    public PartidaResponse descansar(@PathVariable long id) {
+        return PartidaResponse.de(jogoService.descansar(id));
     }
 
     @PostMapping("/{id}/usar-item/{posicao}")
-    public Partida usarItem(@PathVariable long id, @PathVariable int posicao)
-            throws ItemNaoEncontradoException, ItemNaoUsavelException {
-        return jogoService.usarItem(id, posicao);
+    public PartidaResponse usarItem(@PathVariable long id, @PathVariable int posicao) {
+        return PartidaResponse.de(jogoService.usarItem(id, posicao));
     }
 
     @PostMapping("/{id}/equipar/{posicao}")
-    public Partida equipar(@PathVariable long id, @PathVariable int posicao)
-            throws ItemNaoEncontradoException, ItemNaoUsavelException {
-        return jogoService.equipar(id, posicao);
+    public PartidaResponse equipar(@PathVariable long id, @PathVariable int posicao) {
+        return PartidaResponse.de(jogoService.equipar(id, posicao));
+    }
+
+    // {direcao}: esquerda/direita (também aceita e/d ou 1/2)
+    @PostMapping("/{id}/avancar/{direcao}")
+    public PartidaResponse avancar(@PathVariable long id, @PathVariable String direcao) {
+        return PartidaResponse.de(jogoService.avancar(id, Direcao.de(direcao)));
     }
 }
