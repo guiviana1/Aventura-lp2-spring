@@ -1,0 +1,164 @@
+### Aventura Solo — demonstração da API REST
+# Funciona no VS Code (extensão "REST Client") e no IntelliJ (HTTP Client): clique em "Send Request".
+# Suba só a API para a demonstração:
+#   java -jar target/aventura-spring-0.0.1-SNAPSHOT.jar --aventura.cli.enabled=false
+# Os ids abaixo supõem um servidor recém-iniciado: a primeira partida é a 1 (Guerreiro), a segunda é a 2 (Mago).
+# Rode as requisições na ordem.
+
+@baseUrl = http://localhost:8080
+@partida = 1
+@partidaMago = 2
+
+### 1. Criar a partida do Guerreiro (201 + Location: /jogo/1)
+POST {{baseUrl}}/jogo
+Content-Type: application/json
+
+{
+  "nomeHeroi": "Kael",
+  "classe": "GUERREIRO"
+}
+
+### 2. Estado da partida
+GET {{baseUrl}}/jogo/{{partida}}
+
+### 3. Cenário atual (Floresta Sombria e seus goblins)
+GET {{baseUrl}}/jogo/{{partida}}/cenario
+
+### 4. Atacar o Goblin Batedor (o inimigo revida)
+POST {{baseUrl}}/jogo/{{partida}}/atacar
+
+### 5. Recuperar vida com uma poção (em combate, o inimigo aproveita para revidar)
+POST {{baseUrl}}/jogo/{{partida}}/curar
+
+### 6. Habilidade especial: Golpe Furioso (custa 15 de vida) derrota o Goblin Batedor
+POST {{baseUrl}}/jogo/{{partida}}/habilidade
+
+### 7. Atacar o Goblin da Floresta
+POST {{baseUrl}}/jogo/{{partida}}/atacar
+
+### 8. Atacar de novo: a Floresta fica livre, a missão é concluída e aparecem os caminhos
+POST {{baseUrl}}/jogo/{{partida}}/atacar
+
+### 9. Missões (Problemas na Floresta concluída)
+GET {{baseUrl}}/jogo/{{partida}}/missoes
+
+### 10. Descansar (cenário limpo, uma vez por cenário)
+POST {{baseUrl}}/jogo/{{partida}}/descansar
+
+### 11. Avançar na árvore de decisão: direita -> Caverna de Cristal
+POST {{baseUrl}}/jogo/{{partida}}/avancar/direita
+
+### 12. Mapa desta partida (visitado / atual)
+GET {{baseUrl}}/jogo/{{partida}}/mapa
+
+### 13. Inventário filtrado (só poções)
+GET {{baseUrl}}/jogo/{{partida}}/inventario?tipo=pocao
+
+### 14. Atacar o Troll da Caverna (ele regenera e revida)
+POST {{baseUrl}}/jogo/{{partida}}/atacar
+
+### 15. Usar o item da posição 2 (uma poção); o Troll revida
+POST {{baseUrl}}/jogo/{{partida}}/usar-item/2
+
+### 16. Listar partidas em andamento
+GET {{baseUrl}}/jogo?situacao=EM_ANDAMENTO
+
+### 17. Consultar personagens (filtros opcionais)
+GET {{baseUrl}}/personagens?classe=GUERREIRO&vivos=true
+
+### 18. Ranking (mais ouro primeiro)
+GET {{baseUrl}}/personagens/ranking
+
+### 19. Um personagem
+GET {{baseUrl}}/personagens/1
+
+### 20. Inventário do personagem (só armas)
+GET {{baseUrl}}/personagens/1/inventario?tipo=arma
+
+### 21. Estrutura da árvore de decisão (altura, tamanho, finais)
+GET {{baseUrl}}/mapa
+
+### 22. Criar uma partida com um Mago
+POST {{baseUrl}}/jogo
+Content-Type: application/json
+
+{
+  "nomeHeroi": "Lia",
+  "classe": "MAGO"
+}
+
+### 23. Bola de Fogo derrota o Goblin Batedor (mana 50 -> 30)
+POST {{baseUrl}}/jogo/{{partidaMago}}/habilidade
+
+### 24. Bola de Fogo derrota o Goblin da Floresta (mana 30 -> 10)
+POST {{baseUrl}}/jogo/{{partidaMago}}/habilidade
+
+### 25. Avançar à esquerda -> Pântano Nebuloso
+POST {{baseUrl}}/jogo/{{partidaMago}}/avancar/esquerda
+
+### 26. ERRO 400 ManaInsuficienteException: Bola de Fogo com 10 de mana
+POST {{baseUrl}}/jogo/{{partidaMago}}/habilidade
+
+### 27. Rajada Arcana no Lobo do Pântano (10 de dano, +5 de mana; o lobo revida com fúria)
+POST {{baseUrl}}/jogo/{{partidaMago}}/atacar
+
+### 28. Rajada Arcana de novo (Lobo 20/40)
+POST {{baseUrl}}/jogo/{{partidaMago}}/atacar
+
+### 29. Rajada Arcana de novo (Lobo 10/40)
+POST {{baseUrl}}/jogo/{{partidaMago}}/atacar
+
+### 30. Rajada Arcana derrota o Lobo: missão Uivos na Névoa, recompensa Espada de Ferro (+6)
+POST {{baseUrl}}/jogo/{{partidaMago}}/atacar
+
+### 31. Equipar a Espada de Ferro (posição 5; não gasta o turno). A Rajada passa de 10 para 12 de dano
+POST {{baseUrl}}/jogo/{{partidaMago}}/equipar/5
+
+# ======================= Erros =======================
+
+### 32. ERRO 404 PersonagemNaoEncontradoException
+GET {{baseUrl}}/personagens/42
+
+### 33. ERRO 404 PartidaNaoEncontradaException
+GET {{baseUrl}}/jogo/99
+
+### 34. ERRO 400 ItemIndisponivelException: não há item na posição 9
+POST {{baseUrl}}/jogo/{{partida}}/usar-item/9
+
+### 35. ERRO 400 ItemNaoUsavelException: a posição 1 é uma arma, não pode ser "usada"
+POST {{baseUrl}}/jogo/{{partida}}/usar-item/1
+
+### 36. ERRO 400 CaminhoInvalidoException: direção inválida
+POST {{baseUrl}}/jogo/{{partida}}/avancar/norte
+
+### 37. ERRO 400 AcaoInvalidaException: avançar com o Troll da Caverna vivo
+POST {{baseUrl}}/jogo/{{partida}}/avancar/esquerda
+
+### 38. ERRO 400 AcaoInvalidaException: classe inválida
+POST {{baseUrl}}/jogo
+Content-Type: application/json
+
+{
+  "nomeHeroi": "Robin",
+  "classe": "ARQUEIRO"
+}
+
+### 39. ERRO 400 JSON malformado
+POST {{baseUrl}}/jogo
+Content-Type: application/json
+
+{ "nomeHeroi": "Kael"
+
+### 40. ERRO 400 situação inexistente (mostra os valores aceitos)
+GET {{baseUrl}}/jogo?situacao=GANHOU
+
+### 41. ERRO 400 id que não é número
+GET {{baseUrl}}/jogo/abc
+
+### 42. ERRO 405 método errado: as ações do jogo usam POST
+GET {{baseUrl}}/jogo/{{partida}}/atacar
+
+# VidaInsuficienteException (Golpe Furioso com 15 de vida ou menos, ou avançar com menos de 20)
+# e PartidaEncerradaException (409, qualquer ação depois da vitória/derrota) dependem do andamento da luta;
+# eles são verificados nos testes JogoServiceTest ("Golpe Furioso com pouca vida lança VidaInsuficienteException")
+# e JogoControllerTest.
